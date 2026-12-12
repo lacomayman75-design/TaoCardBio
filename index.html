@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Biomed Card Studio - Offline & Sync V4.5 Pro</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+    body{background:#090d16;color:#f1f5f9;display:flex;flex-direction:column;min-height:100vh}
+    .topbar{background:#0f766e;padding:10px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+    .topbar h2{font-size:1.05rem;color:#fff}.topbar small{font-size:.75rem;color:#ccfbf1;display:block}
+    .storage-box{background:rgba(9,13,22,.45);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:4px 10px;font-size:.72rem;color:#ecfdf5;min-width:210px}
+    .storage-bar-bg{width:100%;height:5px;background:#0f172a;border-radius:3px;margin-top:3px;overflow:hidden}
+    .storage-bar-fill{height:100%;background:#34d399;width:0%;transition:width .3s,background .3s}
+    .sync-bar{display:flex;gap:6px;flex-wrap:wrap}
+    .s-btn{padding:6px 10px;border:none;border-radius:6px;font-weight:bold;font-size:.76rem;cursor:pointer;color:#fff;display:inline-flex;align-items:center;gap:4px}
+    .b-exp{background:#0284c7}.b-imp{background:#ea580c}.b-new{background:#475569}.b-save{background:#16a34a}.b-v45{background:#7c3aed}.b-studio{background:#db2777}.b-dup{background:#0d9488;border:1px solid #5eead4}
+    .main{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;padding:16px;flex:1}
+    .panel{background:#131a29;padding:14px;border-radius:12px;width:100%;max-width:445px;border:1px solid #243047;display:flex;flex-direction:column;gap:8px}
+    .deck-panel{background:#131a29;padding:14px;border-radius:12px;width:100%;max-width:375px;border:1px solid #243047;display:flex;flex-direction:column;gap:8px;max-height:88vh}
+    h3{color:#38bdf8;font-size:.95rem;border-bottom:1px solid #243047;padding-bottom:5px;display:flex;justify-content:space-between;align-items:center}
+    .row{display:flex;gap:6px}.col{flex:1;display:flex;flex-direction:column;gap:2px}
+    label{font-size:.66rem;color:#94a3b8;font-weight:700;text-transform:uppercase}
+    input,select,textarea{background:#090d16;border:1px solid #334155;color:#fff;padding:6px;border-radius:5px;font-size:.8rem;width:100%}
+    input[type="color"]{height:28px;padding:2px;cursor:pointer}textarea{resize:vertical;min-height:52px}
+    .btns{display:flex;gap:6px;margin-top:4px}
+    .btn{flex:1;padding:8px;border:none;border-radius:6px;font-weight:bold;cursor:pointer;color:#fff;font-size:.8rem;text-align:center;text-decoration:none}
+    .b-add{background:#8b5cf6}.b-upd{background:#0284c7}.b-del{background:#dc2626}.b-png{background:#059669}.b-prt{background:#2563eb}.b-img{background:#0284c7;display:block}.b-link{background:#d97706}
+    .box-sub{background:#0f172a;padding:8px;border-radius:8px;border:1px dashed #334155;display:flex;flex-direction:column;gap:5px}
+    .preview{display:flex;flex-direction:column;align-items:center;gap:8px}
+    #cardImg{width:390px;height:568px;border-radius:10px;box-shadow:0 15px 35px rgba(0,0,0,.9);background:#1e293b}
+    .deck-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+    .d-item{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center}
+    .d-item img{width:46px;height:67px;border-radius:4px;object-fit:cover;flex-shrink:0}
+    .d-info{flex:1;min-width:0}
+    .d-name{font-weight:bold;font-size:.82rem;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .d-meta{font-size:.69rem;color:#94a3b8}
+    .d-acts{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+    .d-acts button{padding:3px 6px;border:none;border-radius:4px;font-size:.67rem;font-weight:bold;cursor:pointer;color:#fff}
+    .filter-bar{display:flex;flex-direction:column;gap:6px;background:#0f172a;padding:8px;border-radius:8px;border:1px solid #243047}
+    @media print{body *{visibility:hidden}#cardImg{visibility:visible;position:fixed;left:0;top:0;width:59mm!important;height:86mm!important;border-radius:0}}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h2>🔬 BIOMED CARD STUDIO (UMP • PNT • BYT)</h2>
+      <small id="saveStatus">Sẵn sàng làm việc Offline • Tự động lưu trên trình duyệt</small>
+    </div>
+    <div class="storage-box" title="Dung lượng lưu trữ Offline trên trình duyệt (Chuẩn tối đa ~5 MB)">
+      <div style="display:flex;justify-content:space-between;gap:8px">
+        <span>💾 Bộ nhớ phòng: <b id="memUsedText">0 KB</b></span>
+        <span>Còn: <b id="memFreeText">5.00 MB</b></span>
+      </div>
+      <div class="storage-bar-bg"><div class="storage-bar-fill" id="memBarFill"></div></div>
+    </div>
+    <div class="sync-bar">
+      <button type="button" class="s-btn b-save" id="btnSaveDeck">💾 Lưu Thẻ</button>
+      <button type="button" class="s-btn b-dup" id="btnCloneCurrent">📋 Nhân Bản Thẻ Này</button>
+      <button type="button" class="s-btn b-exp" id="btnExpSync">📤 Xuất Sync V1</button>
+      <button type="button" class="s-btn b-v45" id="btnExpV45">🎮 Xuất V4.5 Sân Đấu</button>
+      <button type="button" class="s-btn b-studio" id="btnExpStudio" title="Sao lưu toàn bộ phòng tạo bài">🏛️ Xuất Dữ Liệu Phòng</button>
+      <label for="inSyncFile" class="s-btn b-imp" style="margin:0">📥 Nhập JSON (Sync/Phòng)</label>
+      <input type="file" id="inSyncFile" accept=".json" style="display:none">
+      <button type="button" class="s-btn b-new" id="btnNewCard">✨ Thẻ Mới</button>
+    </div>
+  </div>
+  <div class="main">
+    <div class="panel">
+      <h3>🛠️ Thiết Kế & Chỉnh Sửa Thẻ</h3>
+      <div class="col"><label>1. Chủ Đề Y Sinh Học (Đồng bộ V4.5)</label><select id="topicSel"></select></div>
+      <div class="box-sub">
+        <label style="color:#c084fc">⚙️ Quản Lý Chủ Đề V4.5 (Thêm / Sửa / Xóa)</label>
+        <div class="row">
+          <input id="newTopicName" placeholder="Tên chủ đề (VD: Z land)" style="flex:2">
+          <input id="newTopicTag" placeholder="Huy hiệu (VD: ZOM)" style="flex:1.2">
+        </div>
+        <div class="row" style="align-items:center">
+          <span style="font-size:.7rem">Nền:</span><input type="color" id="bgCol" value="#c86d3b">
+          <span style="font-size:.7rem">Viền:</span><input type="color" id="bdCol" value="#1e293b">
+          <span style="font-size:.7rem">Hệ:</span><input type="color" id="attrCol" value="#b45309">
+        </div>
+        <div class="row">
+          <button type="button" class="btn b-add" id="btnSaveTopic" style="padding:5px">➕ Thêm Mới</button>
+          <button type="button" class="btn b-upd" id="btnEditTopic" style="padding:5px">✏️ Cập Nhật CĐ</button>
+          <button type="button" class="btn b-del" id="btnDelTopic" style="padding:5px">🗑️ Xóa CĐ</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col" style="flex:2"><label>Tên Thẻ Bài</label><input id="inTitle" value="STAPHYLOCOCCUS AUREUS"></div>
+        <div class="col"><label>Mã Thẻ</label><input id="inCode" value="UMP-VS001"></div>
+      </div>
+      <div class="row">
+        <div class="col"><label>Huy Hiệu Hệ</label><input id="inAttr" value="VI KHUẨN"></div>
+        <div class="col"><label>Cấp Độ</label>
+          <select id="modeSel"><option value="stars">Số Sao (1-12)</option><option value="tag">Nhãn Loại Bài</option></select>
+        </div>
+        <div class="col" id="lvlBox"><label>Sao</label><input type="number" id="lvl" min="1" max="12" value="4"></div>
+        <div class="col" id="tagBox" style="display:none"><label>Nhãn</label><input id="inTag" value="[MÔI TRƯỜNG]"></div>
+      </div>
+      <div class="row" style="align-items:flex-end">
+        <div class="col" style="flex:2"><label>Phân Loại / Đặc Điểm</label><input id="inRace" value="[CẦU KHUẨN GRAM DƯƠNG / COAGULASE (+)]"></div>
+        <div class="col">
+          <input type="file" id="fileIn" accept="image/*" style="display:none">
+          <label for="fileIn" class="btn b-img" style="padding:6px">📷 Chèn Ảnh</label>
+        </div>
+      </div>
+      <div class="box-sub" style="border-color:#7c3aed">
+        <label style="color:#a78bfa">🎮 Thuộc Tính Đồng Bộ Sân Đấu V4.5</label>
+        <div class="row">
+          <div class="col" style="flex:1"><label>Loại thẻ V4.5</label>
+            <select id="v45Kind">
+              <option value="AUTO">Tự động theo Chủ đề</option>
+              <option value="MON">MON (Quái thường)</option>
+              <option value="FLIP">FLIP (Lật úp)</option>
+              <option value="LINK">LINK (Liên kết)</option>
+              <option value="BOSS">BOSS (Chủ lực)</option>
+              <option value="EQUIP">EQUIP (Trang bị)</option>
+              <option value="SPELL">SPELL (Phép)</option>
+              <option value="TRAP">TRAP (Bẫy)</option>
+              <option value="ENV">ENV (Môi trường)</option>
+            </select>
+          </div>
+          <div class="col" style="flex:1.4"><label>Hướng Mũi Tên Link</label>
+            <select id="v45Arrow">
+              <option value="">-- Không có mũi tên Link --</option>
+              <option value="←">⬅️ Bên trái (Đồng đội)</option>
+              <option value="→">➡️ Bên phải (Đồng đội)</option>
+              <option value="↑">⬆️ Trước mặt (Bài địch đối diện)</option>
+              <option value="←→">⬅️➡️ Hai bên (Trái & Phải đồng đội)</option>
+              <option value="←↑">⬅️⬆️ Bên trái & Trước mặt</option>
+              <option value="→↑">➡️⬆️ Bên phải & Trước mặt</option>
+              <option value="←↑→">⬅️⬆️➡️ Toàn hướng (Trái, Phải & Trước mặt)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col" style="flex:1.4"><label>Hiệu ứng 1 (V4.5)</label>
+            <select id="v45Eff">
+              <option value="NONE">Không có (NONE)</option>
+              <option value="BUFF_SELF">Tự tăng ATK</option>
+              <option value="BUFF_ALL">Tăng ATK toàn sân/hệ</option>
+              <option value="DEBUFF_ATK">Giảm ATK địch</option>
+              <option value="EQUIP">Trang bị +/- ATK</option>
+              <option value="DESTROY">Tiêu diệt mục tiêu</option>
+              <option value="MILL">Hủy bộ bài địch</option>
+              <option value="HEAL">Hồi phục LP</option>
+              <option value="BURN">Sát thương LP địch</option>
+              <option value="REVIVE">Hồi sinh từ Mộ</option>
+              <option value="DRAW">Rút thêm bài</option>
+              <option value="TRAP_KILL">Bẫy phản đòn</option>
+              <option value="ENV_BOOST">Môi trường tăng ATK</option>
+            </select>
+          </div>
+          <div class="col" style="flex:0.8"><label>Chỉ số Eff 1</label><input type="number" id="v45EffVal" step="100" value="500"></div>
+          <div class="col" style="flex:1.1"><label>Hệ mục tiêu 1</label><select id="v45Target"></select></div>
+        </div>
+        <div class="row">
+          <div class="col" style="flex:1.4"><label>Hiệu ứng 2 (V4.5)</label>
+            <select id="v45Eff2">
+              <option value="NONE">Không có (NONE)</option>
+              <option value="BUFF_SELF">Tự tăng ATK</option>
+              <option value="BUFF_ALL">Tăng ATK toàn sân/hệ</option>
+              <option value="DEBUFF_ATK">Giảm ATK địch</option>
+              <option value="EQUIP">Trang bị +/- ATK</option>
+              <option value="DESTROY">Tiêu diệt mục tiêu</option>
+              <option value="MILL">Hủy bộ bài địch</option>
+              <option value="HEAL">Hồi phục LP</option>
+              <option value="BURN">Sát thương LP địch</option>
+              <option value="REVIVE">Hồi sinh từ Mộ</option>
+              <option value="DRAW">Rút thêm bài</option>
+              <option value="TRAP_KILL">Bẫy phản đòn</option>
+              <option value="ENV_BOOST">Môi trường tăng ATK</option>
+            </select>
+          </div>
+          <div class="col" style="flex:0.8"><label>Chỉ số Eff 2</label><input type="number" id="v45EffVal2" step="100" value="0"></div>
+          <div class="col" style="flex:1.1"><label>Hệ mục tiêu 2</label><select id="v45Target2"></select></div>
+        </div>
+        <div class="row">
+          <div class="col" style="flex:1.6"><label>Hiệu ứng Link (V4.5)</label>
+            <select id="v45LinkEff">
+              <option value="NONE">Không có (NONE)</option>
+              <option value="BUFF_SELF">Tự tăng ATK</option>
+              <option value="BUFF_ALL">Tăng ATK vùng Link / Hệ</option>
+              <option value="DEBUFF_ATK">Giảm ATK địch</option>
+              <option value="EQUIP">Trang bị +/- ATK</option>
+              <option value="DESTROY">Tiêu diệt mục tiêu</option>
+              <option value="MILL">Hủy bộ bài địch</option>
+              <option value="HEAL">Hồi phục LP</option>
+              <option value="BURN">Sát thương LP địch</option>
+              <option value="REVIVE">Hồi sinh từ Mộ</option>
+              <option value="DRAW">Rút thêm bài</option>
+              <option value="TRAP_KILL">Bẫy phản đòn</option>
+              <option value="ENV_BOOST">Môi trường tăng ATK</option>
+            </select>
+          </div>
+          <div class="col" style="flex:1"><label>Chỉ số Eff Link</label><input type="number" id="v45LinkEffVal" step="100" value="0"></div>
+        </div>
+      </div>
+      <div class="box-sub">
+        <label style="color:#fbbf24">🔗 Chèn Hiệu Ứng Liên Kết Thẻ (Combo / Khắc Chế)</label>
+        <div class="row">
+          <select id="linkCardSel" style="flex:2"><option value="">-- Chọn thẻ trong thư mục --</option></select>
+          <select id="linkTypeSel" style="flex:1.5">
+            <option value="Cộng hưởng với">Cộng hưởng (+)</option>
+            <option value="Khắc chế / Tiêu diệt">Khắc chế (-)</option>
+            <option value="Tiến hóa / Biến thể từ">Biến thể từ</option>
+            <option value="Điều kiện kích hoạt">Điều kiện</option>
+          </select>
+          <button type="button" class="btn b-link" id="btnAddLink" style="flex:1;padding:6px">Chèn</button>
+        </div>
+      </div>
+      <div class="col"><label>Cơ Chế Bệnh Sinh / Hiệu Ứng</label>
+        <textarea id="inDesc">Xếp thành chùm nho, mọc khuẩn lạc vàng trên thạch Chapman. Tiết men Beta-lactamase kháng Penicillin, gây nhọt và nhiễm khuẩn huyết.</textarea>
+      </div>
+      <div class="col"><label>Dòng Chỉ Số</label><input id="inStats" value="ĐỘC LỰC/1900   ĐỀ KHÁNG/1500"></div>
+      <div class="row">
+        <div class="col"><label>Serial Trái</label><input id="inSerial" value="84920174 1st Edition"></div>
+        <div class="col"><label>Bản Quyền</label><input id="inCopy" value="©2026 BIOMED-DECK"></div>
+      </div>
+      <div class="btns">
+        <a id="btnDownload" class="btn b-png" download="The_Bai.png">📥 Tải PNG (300 DPI)</a>
+        <button type="button" class="btn b-prt" id="btnPrt">🖨️ In (59×86mm)</button>
+      </div>
+    </div>
+    <div class="preview">
+      <img id="cardImg" alt="Bản xem trước thẻ bài">
+      <small style="color:#94a3b8">🖱️ Nhấp chuột phải vào lá bài → <b>Lưu hình ảnh thành...</b> để lưu nhanh</small>
+    </div>
+    <div class="deck-panel">
+      <h3>
+        <span>📂 Thư Mục (<span id="filteredCount">0</span>/<span id="deckCount">0</span>)</span>
+        <button type="button" id="btnRestoreDef" style="background:#334155;color:#cbd5e1;border:none;border-radius:4px;padding:3px 6px;font-size:.66rem;cursor:pointer;display:none" title="Khôi phục chủ đề gốc đã sửa hoặc xóa">↺ Khôi phục CĐ gốc</button>
+      </h3>
+      <div class="filter-bar">
+        <input id="searchDeck" placeholder="🔍 Tìm tên hoặc mã thẻ...">
+        <div class="row">
+          <select id="filterSysSel" style="flex:1.6"></select>
+          <button type="button" id="btnExpBySys" class="btn b-exp" style="flex:1;padding:5px;font-size:.72rem" title="Xuất file JSON chỉ chứa các thẻ thuộc hệ đang lọc">📤 Xuất JSON Hệ</button>
+        </div>
+      </div>
+      <div class="deck-list" id="deckList"></div>
+    </div>
+  </div>
+  <script>
+    const $ = id => document.getElementById(id);
+    let editingId = null, currentImgData = null, loadedPhoto = null;
+    let deck = JSON.parse(localStorage.getItem('biomed_deck_v1') || '[]');
+    let customTopics = JSON.parse(localStorage.getItem('biomed_topics_v1') || '{}');
+    let editedDefTopics = JSON.parse(localStorage.getItem('biomed_edited_def_v1') || '{}');
+    let hiddenDefTopics = JSON.parse(localStorage.getItem('biomed_hidden_def_v1') || '[]');
+    let v45Meta = JSON.parse(localStorage.getItem('biomed_v45_meta_v1') || '{"recs":[],"wins":[],"rules":null}');
+
+    const BASE_DEFAULT_TOPICS = {
+      bacteria:  {name:"🦠 Vi Khuẩn",bg:"#c86d3b",bd:"#1e293b",ac:"#b45309",m:"stars",a:"VI KHUẨN",t:"STAPHYLOCOCCUS AUREUS",r:"[CẦU KHUẨN GRAM DƯƠNG / COAGULASE (+)]",d:"Xếp chùm nho, mọc khuẩn lạc vàng trên thạch Chapman. Tiết men Beta-lactamase kháng Penicillin, gây nhọt và nhiễm khuẩn huyết.",s:"ĐỘC LỰC/1900   ĐỀ KHÁNG/1500",vKind:"MON",vEff:"NONE",vVal:0},
+      virus:     {name:"🧬 Virus",bg:"#7e57c2",bd:"#1e293b",ac:"#6d28d9",m:"stars",a:"VIRUS",t:"DENGUE VIRUS (DEN-1..4)",r:"[FLAVIVIRUS / ARN MỘT SỢI DƯƠNG]",d:"Lây qua muỗi vằn Aedes aegypti. Gây tăng tính thấm thành mạch, giảm tiểu cầu và cô đặc máu dẫn đến sốt xuất huyết.",s:"LÂY LAN/2200   ĐỘT BIẾN/1700",vKind:"MON",vEff:"NONE",vVal:0},
+      parasite:  {name:"🪱 Ký Sinh Trùng",bg:"#a16207",bd:"#1e293b",ac:"#854d0e",m:"stars",a:"KÝ SINH TRÙNG",t:"PLASMODIUM FALCIPARUM",r:"[ĐƠN BÀO KÝ SINH / TRÙNG SỐT RÉT]",d:"Ký sinh trong hồng cầu người, truyền qua muỗi Anopheles. Gây cơn sốt rét ác tính, tắc vi tuần hoàn não và tan máu.",s:"KÝ SINH/2400   XÂM LẤN/2000",vKind:"MON",vEff:"NONE",vVal:0},
+      spore:     {name:"🛡️ Thể Nha Bào",bg:"#57534e",bd:"#1c1917",ac:"#44403c",m:"tag",a:"NHA BÀO",tag:"[THỂ NHA BÀO ĐỀ KHÁNG CAO]",t:"NHA BÀO CLOSTRIDIUM TETANI",r:"[TRẠNG THÁI TIỀM SINH CHỊU NHIỆT]",d:"Nha bào hình dùi trống ở đầu, tồn tại hàng năm trong đất. Chỉ bị tiêu diệt khi hấp ướt 121°C trong 20 phút.",s:"ĐỀ KHÁNG/3000   BẤT HOẠT HÓA",vKind:"FLIP",vEff:"BUFF_SELF",vVal:600},
+      pathology: {name:"🩺 Bệnh Lý",bg:"#b91c1c",bd:"#450a0a",ac:"#991b1b",m:"tag",a:"BỆNH LÝ",tag:"[CƠ CHẾ BỆNH SINH LÂM SÀNG]",t:"VIÊM MÀNG NÃO MỦ CẤP",r:"[TỔN THƯƠNG THẦN KINH TRUNG ƯƠNG]",d:"Vi khuẩn xâm nhập khoang dưới nhện gây phản ứng viêm mủ, tăng áp lực nội sọ, dịch não tủy đục.",s:"MỨC ĐỘ/CẤP CỨU   TỶ LỆ TỬ VONG",vKind:"SPELL",vEff:"BURN",vVal:800},
+      symptom:   {name:"🤒 Triệu Chứng",bg:"#d97706",bd:"#78350f",ac:"#b45309",m:"tag",a:"TRIỆU CHỨNG",tag:"[TRIỆU CHỨNG LÂM SÀNG]",t:"HỘI CHỨNG LỴ TRỰC KHUẨN",r:"[BIỂU HIỆN ĐƯỜNG TIÊU HÓA]",d:"Sốt cao, đau quặn bụng dọc khung đại tràng, mót rặn và đi tiêu phân đàm máu do độc tố Shiga hoại tử niêm mạc.",s:"CẤP TÍNH   MẤT NƯỚC & ĐIỆN GIẢI",vKind:"SPELL",vEff:"DEBUFF_ATK",vVal:500},
+      syndrome:  {name:"🚨 Hội Chứng",bg:"#991b1b",bd:"#450a0a",ac:"#7f1d1d",m:"tag",a:"HỘI CHỨNG",tag:"[HỘI CHỨNG NGUY KỊCH]",t:"SỐC NHIỄM TRÙNG",r:"[RỐI LOẠN HUYẾT ĐỘNG TOÀN THÂN]",d:"Nội độc tố LPS kích hoạt bão Cytokine, gây giãn mạch toàn thân, tụt huyết áp kháng trị và đông máu nội mạch.",s:"NGUY KỊCH/2800   HỒI SỨC TÍCH CỰC",vKind:"BOSS",vEff:"DESTROY",vVal:1},
+      organ:     {name:"🫀 Cơ Quan Đích",bg:"#db2777",bd:"#831843",ac:"#be185d",m:"tag",a:"CƠ QUAN",tag:"[CƠ QUAN ĐÍCH & HÀNG RÀO]",t:"NHU MÔ GAN & ĐƯỜNG MẬT",r:"[CƠ QUAN NỘI TẠNG / CHUYỂN HÓA]",d:"Nơi cư trú của sán lá gan lớn Fasciola và thể tư dưỡng Entamoeba histolytica gây áp xe gan, vàng da tắc mật.",s:"CHỨC NĂNG/2000   TỔN THƯƠNG MÔ",vKind:"ENV",vEff:"ENV_BOOST",vVal:400},
+      host:      {name:"🧍 Ký Chủ",bg:"#0284c7",bd:"#0c4a6e",ac:"#0369a1",m:"tag",a:"KÝ CHỦ",tag:"[KÝ CHỦ TRUNG GIAN TRUYỀN BỆNH]",t:"ỐC NƯỚC NGỌT (LYMNAEA)",r:"[MẮT XÍCH DỊCH TỄ HỌC]",d:"Nơi ấu trùng lông sán lá phát triển thành ấu trùng đuôi trước khi bám vào rau thủy sinh lây sang người.",s:"TRUNG GIAN I   CHU KỲ PHÁT TRIỂN",vKind:"MON",vEff:"DRAW",vVal:1},
+      population:{name:"👥 Quần Thể",bg:"#4f46e5",bd:"#1e1b4b",ac:"#4338ca",m:"tag",a:"QUẦN THỂ",tag:"[DỊCH TỄ HỌC QUẦN THỂ]",t:"MIỄN DỊCH CỘNG ĐỒNG",r:"[NGƯỠNG BẢO VỆ QUẦN THỂ]",d:"Khi tỷ lệ tiêm chủng đạt 85–95%, chuỗi lây truyền mầm bệnh trong quần thể bị cắt đứt.",s:"NGƯỠNG/90%   HỆ SỐ LÂY R0 < 1",vKind:"ENV",vEff:"ENV_BOOST",vVal:500},
+      culture:   {name:"🧫 Nuôi Cấy",bg:"#2e7d32",bd:"#144017",ac:"#15803d",m:"tag",a:"NUÔI CẤY",tag:"[MÔI TRƯỜNG PHÂN LẬP]",t:"THẠCH MACCONKEY & EMB",r:"[MÔI TRƯỜNG CHỌN LỌC]",d:"Ức chế vi khuẩn Gram dương bằng muối mật. Phân biệt nhóm lên men Lactose (khuẩn lạc hồng như E. coli).",s:"Ủ ẤM/37°C   THỜI GIAN/18–24H",vKind:"ENV",vEff:"ENV_BOOST",vVal:400},
+      antibiotic:{name:"💊 Kháng Sinh",bg:"#1d9a8c",bd:"#0f4c45",ac:"#0d9488",m:"tag",a:"KHÁNG SINH",tag:"[THUỐC KHÁNG SINH ĐẶC TRỊ]",t:"VANCOMYCIN",r:"[DIỆT KHUẨN GRAM DƯƠNG]",d:"Ức chế tổng hợp vách Peptidoglycan. Chỉ định điều trị tụ cầu vàng kháng Methicillin (MRSA).",s:"HIỆU LỰC/2600   ĐẶC TRỊ MRSA",vKind:"SPELL",vEff:"DESTROY",vVal:1},
+      vaccine:   {name:"💉 Vaccine",bg:"#d4af37",bd:"#785a12",ac:"#ca8a04",m:"tag",a:"VACCINE",tag:"[VACCINE PHÒNG BỆNH]",t:"VACCINE GIẢI ĐỘC TỐ",r:"[CHẾ PHẨM MIỄN DỊCH HỌC]",d:"Độc tố vi khuẩn làm mất độc tính bằng Formol nhưng giữ tính kháng nguyên để kích thích tạo kháng thể IgG.",s:"BẢO VỆ/98%   TIÊM NHẮC LẠI",vKind:"SPELL",vEff:"HEAL",vVal:1000},
+      physical:  {name:"☢️ Yếu Tố Vật Lý",bg:"#0891b2",bd:"#164e63",ac:"#0e7490",m:"tag",a:"VẬT LÝ",tag:"[TÁC NHÂN VẬT LÝ]",t:"HẤP ƯỚT AUTOCLAVE 121°C",r:"[TIỆT TRÙNG CHUẨN Y KHOA]",d:"Hơi nước bão hòa 121°C, áp suất 1 atm trong 15–30 phút diệt hoàn toàn cả thể sinh dưỡng lẫn nha bào.",s:"NHIỆT ĐỘ/121°C   TIỆT TRÙNG 100%",vKind:"SPELL",vEff:"DESTROY",vVal:1},
+      chemical:  {name:"🧪 Yếu Tố Hóa Học",bg:"#059669",bd:"#064e3b",ac:"#047857",m:"tag",a:"HÓA HỌC",tag:"[HÓA CHẤT KHỬ KHUẨN]",t:"CỒN ETHANOL 70°",r:"[SÁT KHUẨN BỀ MẶT]",d:"Gây đông tụ protein màng tế bào vi khuẩn hiệu quả hơn cồn 90° nhờ khả năng thấm sâu chậm.",s:"NỒNG ĐỘ/70%   DIỆT KHUẨN NHANH",vKind:"SPELL",vEff:"DEBUFF_ATK",vVal:600},
+      biological:{name:"🌿 Yếu Tố Sinh Học",bg:"#65a30d",bd:"#365314",ac:"#4d7c0f",m:"tag",a:"SINH HỌC",tag:"[ĐỐI KHÁNG SINH HỌC]",t:"LACTOBACILLUS (PROBIOTICS)",r:"[HỆ VI SINH THƯỜNG TRÚ]",d:"Tạo acid lactic duy trì pH 3.8–4.5 tại niêm mạc, tiết Bacteriocin ức chế vi khuẩn gây bệnh.",s:"CÂN BẰNG pH/4.0   PROBIOTICS",vKind:"SPELL",vEff:"REVIVE",vVal:1},
+      boost:     {name:"➕ Tăng Cường (Trang Bị)",bg:"#15803d",bd:"#052e16",ac:"#166534",m:"tag",a:"TĂNG CƯỜNG",tag:"[YẾU TỐ TĂNG CƯỜNG ➕]",t:"PLASMID KHÁNG THUỐC",r:"[TRANG BỊ - CHUYỂN GEN]",d:"Trang bị cho 1 thẻ Vi khuẩn: Tăng +600 Đề kháng và vô hiệu hóa 1 thẻ Kháng sinh nhóm Beta-lactam.",s:"TĂNG CƯỜNG/+600   KHÁNG THUỐC",vKind:"EQUIP",vEff:"EQUIP",vVal:600},
+      debuff:    {name:"⚠️ Giảm Nhẹ (Bài Bẫy)",bg:"#be185d",bd:"#701a75",ac:"#9d174d",m:"tag",a:"GIẢM NHẸ",tag:"[YẾU TỐ GIẢM NHẸ ⚠️]",t:"THỰC KHUẨN THỂ (PHAGE)",r:"[BÀI BẪY - LY GIẢI]",d:"Kích hoạt khi đối thủ triệu hồi Vi khuẩn: Phage xâm nhập làm vỡ tế bào mục tiêu, giảm -1000 Độc lực.",s:"GIẢM NHẸ/-1000   LY GIẢI TẾ BÀO",vKind:"TRAP",vEff:"TRAP_KILL",vVal:1}
+    };
+    function updateStorageMeter() {
+      let totalBytes = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        const v = localStorage.getItem(k) || '';
+        totalBytes += (k.length + v.length) * 2;
+      }
+      const maxBytes = 5 * 1024 * 1024;
+      const freeBytes = Math.max(0, maxBytes - totalBytes);
+      const pct = Math.min(100, (totalBytes / maxBytes) * 100);
+
+      const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB' : (b / 1024).toFixed(1) + ' KB';
+      $('memUsedText').textContent = `${fmtSize(totalBytes)} (${pct.toFixed(1)}%)`;
+      $('memFreeText').textContent = fmtSize(freeBytes);
+
+      const bar = $('memBarFill');
+      bar.style.width = pct + '%';
+      bar.style.background = pct > 85 ? '#ef4444' : (pct > 60 ? '#f59e0b' : '#34d399');
+    }
+
+    function saveLocalSafe(key, val) {
+      try {
+        localStorage.setItem(key, val);
+        updateStorageMeter();
+        return true;
+      } catch (err) {
+        updateStorageMeter();
+        alert('⚠️ Bộ nhớ trình duyệt đã đầy (vượt giới hạn 5MB)! Hãy bấm "🏛️ Xuất Dữ Liệu Phòng" để sao lưu ra file JSON và xóa bớt thẻ cũ hoặc dùng ảnh dung lượng nhẹ hơn.');
+        return false;
+      }
+    }
+
+    function getActiveDefaultTopics() {
+      const res = {};
+      for (const [k, v] of Object.entries(BASE_DEFAULT_TOPICS)) {
+        if (!hiddenDefTopics.includes(k)) {
+          res[k] = editedDefTopics[k] ? { ...v, ...editedDefTopics[k] } : v;
+        }
+      }
+      return res;
+    }
+
+    function markSaved(msg) {
+      $('saveStatus').textContent = `${msg} lúc ${new Date().toLocaleTimeString('vi-VN')}`;
+      updateStorageMeter();
+    }
+
+    function syncSystemsDropdowns() {
+      const sysSet = new Set(['VIRUS', 'VI KHUẨN', 'KÝ SINH TRÙNG', 'VACCINE', 'KHÁNG SINH', 'BỆNH LÝ', 'MIỄN DỊCH']);
+      const defs = getActiveDefaultTopics();
+      Object.values(defs).forEach(t => { if (t.a) sysSet.add(t.a.trim().toUpperCase()); });
+      Object.values(customTopics).forEach(t => { if (t.a) sysSet.add(t.a.trim().toUpperCase()); });
+      deck.forEach(c => { if (c.attr) sysSet.add(c.attr.trim().toUpperCase()); });
+
+      const sysList = Array.from(sysSet).filter(Boolean);
+      const curT1 = $('v45Target').value || 'ALL';
+      const curT2 = $('v45Target2').value || 'ALL';
+      const curFilter = $('filterSysSel').value || 'ALL';
+
+      const targetOpts = '<option value="ALL">ALL (Tất cả hệ)</option>' +
+        sysList.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      $('v45Target').innerHTML = targetOpts;
+      $('v45Target2').innerHTML = targetOpts;
+      if (Array.from($('v45Target').options).some(o => o.value === curT1)) $('v45Target').value = curT1;
+      if (Array.from($('v45Target2').options).some(o => o.value === curT2)) $('v45Target2').value = curT2;
+
+      $('filterSysSel').innerHTML = '<option value="ALL">🌐 Tất cả Hệ (' + deck.length + ')</option>' +
+        sysList.map(s => {
+          const cnt = deck.filter(c => (c.attr || '').trim().toUpperCase() === s).length;
+          return `<option value="${s}">${s} (${cnt})</option>`;
+        }).join('');
+      if (Array.from($('filterSysSel').options).some(o => o.value === curFilter)) $('filterSysSel').value = curFilter;
+    }
+
+    function rebuildMenu() {
+      const defs = getActiveDefaultTopics();
+      let h = '<optgroup label="Giáo Trình UMP • PNT • BYT">';
+      for (const [k, v] of Object.entries(defs)) h += `<option value="def_${k}">${v.name}</option>`;
+      h += '</optgroup>';
+      if (Object.keys(customTopics).length) {
+        h += '<optgroup label="Chủ Đề Tùy Chọn V4.5">';
+        for (const [k, v] of Object.entries(customTopics)) h += `<option value="cus_${k}">⭐ ${v.name}</option>`;
+        h += '</optgroup>';
+      }
+      $('topicSel').innerHTML = h;
+      $('btnRestoreDef').style.display = (hiddenDefTopics.length || Object.keys(editedDefTopics).length) ? 'inline-block' : 'none';
+      syncSystemsDropdowns();
+    }
+
+    function wrapText(ctx, text, x, y, maxW, lineH, maxL) {
+      let cnt = 0;
+      for (const p of text.split('\n')) {
+        let line = '';
+        for (const w of p.split(' ')) {
+          if (ctx.measureText(line + w).width > maxW && line) {
+            ctx.fillText(line.trim(), x, y); line = w + ' '; y += lineH;
+            if (++cnt >= maxL) return;
+          } else line += w + ' ';
+        }
+        ctx.fillText(line.trim(), x, y); y += lineH;
+        if (++cnt >= maxL) return;
+      }
+    }
+
+    function drawCard() {
+      const W = 697, H = 1016, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = $('bdCol').value; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = $('bgCol').value; ctx.fillRect(24, 24, W - 48, H - 48);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(42, 42, W - 84, 62);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3; ctx.strokeRect(42, 42, W - 84, 62);
+      ctx.fillStyle = '#111'; ctx.font = 'bold 31px "Times New Roman", serif';
+      ctx.fillText(($('inTitle').value || 'TÊN THẺ').toUpperCase(), 56, 83, 440);
+
+      const aTxt = ($('inAttr').value || 'HỆ').toUpperCase();
+      ctx.font = 'bold 16px sans-serif';
+      const bW = Math.max(76, ctx.measureText(aTxt).width + 24);
+      ctx.fillStyle = $('attrCol').value; ctx.beginPath(); ctx.roundRect(W - 54 - bW, 51, bW, 44, 22); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(aTxt, W - 54 - bW / 2, 79); ctx.textAlign = 'left';
+
+      const isS = $('modeSel').value === 'stars';
+      $('lvlBox').style.display = isS ? 'flex' : 'none'; $('tagBox').style.display = isS ? 'none' : 'flex';
+      if (isS) {
+        const n = Math.min(12, Math.max(1, +$('lvl').value || 1));
+        for (let i = 0; i < n; i++) {
+          const sx = W - 68 - i * 36, sy = 132;
+          ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(sx, sy, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#991b1b'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', sx, sy + 7); ctx.textAlign = 'left';
+        }
+      } else {
+        ctx.fillStyle = '#111'; ctx.font = 'bold 22px "Times New Roman", serif'; ctx.textAlign = 'right';
+        ctx.fillText($('inTag').value, W - 54, 140); ctx.textAlign = 'left';
+      }
+
+      const ax = 74, ay = 160, aw = 548, ah = 548;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(ax, ay, aw, ah);
+      if (loadedPhoto) {
+        const r = Math.max(aw / loadedPhoto.width, ah / loadedPhoto.height), nw = loadedPhoto.width * r, nh = loadedPhoto.height * r;
+        ctx.save(); ctx.beginPath(); ctx.rect(ax, ay, aw, ah); ctx.clip();
+        ctx.drawImage(loadedPhoto, ax + (aw - nw) / 2, ay + (ah - nh) / 2, nw, nh); ctx.restore();
+      } else {
+        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('📷 Bấm "Chèn Ảnh" để thêm hình', W / 2, ay + ah / 2); ctx.textAlign = 'left';
+      }
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 8; ctx.strokeRect(ax, ay, aw, ah);
+
+      ctx.fillStyle = '#111'; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'right';
+      ctx.fillText($('inCode').value, W - 74, 732); ctx.textAlign = 'left';
+
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.94)'; ctx.fillRect(42, 742, W - 84, 212);
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 5; ctx.strokeRect(42, 742, W - 84, 212);
+      ctx.fillStyle = '#111'; ctx.font = 'bold 21px "Times New Roman", serif'; ctx.fillText($('inRace').value, 56, 772, W - 112);
+      ctx.font = '19.5px "Times New Roman", serif'; wrapText(ctx, $('inDesc').value, 56, 800, W - 112, 24, 5);
+
+      if ($('inStats').value.trim()) {
+        ctx.beginPath(); ctx.moveTo(56, 916); ctx.lineTo(W - 56, 916); ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = 'bold 21px "Times New Roman", serif'; ctx.textAlign = 'right'; ctx.fillText($('inStats').value, W - 56, 943); ctx.textAlign = 'left';
+      }
+
+      ctx.fillStyle = '#111'; ctx.font = 'bold 15px sans-serif'; ctx.fillText($('inSerial').value, 44, 978);
+      ctx.textAlign = 'right'; ctx.fillText($('inCopy').value, W - 44, 978); ctx.textAlign = 'left';
+
+      const url = c.toDataURL('image/png');
+      $('cardImg').src = url; $('btnDownload').href = url;
+      $('btnDownload').download = ($('inTitle').value.trim().replace(/[^a-zA-Z0-9_\u00C0-\u1EF9]+/g, '_') || 'card') + '_59x86mm.png';
+      return url;
+    }
+    function renderDeck() {
+      const q = $('searchDeck').value.toLowerCase();
+      const sysF = $('filterSysSel').value || 'ALL';
+      const filtered = deck.filter(c => {
+        const matchText = c.title.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
+        const matchSys = sysF === 'ALL' || (c.attr || '').trim().toUpperCase() === sysF;
+        return matchText && matchSys;
+      });
+      $('deckCount').textContent = deck.length;
+      $('filteredCount').textContent = filtered.length;
+      $('deckList').innerHTML = filtered.length ? filtered.map(c => `
+        <div class="d-item">
+          <img src="${c.thumb}">
+          <div class="d-info">
+            <div class="d-name">${c.title}</div>
+            <div class="d-meta">${c.code} • <b>${c.attr}</b>${c.v45Kind && c.v45Kind !== 'AUTO' ? ' • ' + c.v45Kind : ''}${c.v45Arrow ? ' [' + c.v45Arrow + ']' : ''}</div>
+            <div class="d-acts">
+              <button style="background:#0284c7" onclick="editCard('${c.id}')">✏️ Sửa</button>
+              <button style="background:#0d9488" onclick="duplicateCard('${c.id}')" title="Tạo bản sao thẻ này">📋 Bản sao</button>
+              <button style="background:#d97706" onclick="quickLink('${c.title.replace(/'/g,"\\'")}', '${c.code}')">🔗 Link</button>
+              <button style="background:#dc2626" onclick="delCard('${c.id}')">🗑️</button>
+            </div>
+          </div>
+        </div>
+      `).join('') : '<small style="color:#64748b;text-align:center;margin-top:20px">Không có thẻ bài phù hợp bộ lọc</small>';
+
+      $('linkCardSel').innerHTML = '<option value="">-- Chọn thẻ liên kết --</option>' +
+        deck.map(c => `<option value="[${c.title} - ${c.code}]">${c.title} (${c.code})</option>`).join('');
+    }
+
+    function collectCurrentCardData(forceNewId = false) {
+      const thumb = drawCard();
+      return {
+        id: (!forceNewId && editingId) ? editingId : ('c_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+        bgCol: $('bgCol').value, bdCol: $('bdCol').value, attrCol: $('attrCol').value,
+        title: $('inTitle').value, code: $('inCode').value, attr: $('inAttr').value.trim(),
+        mode: $('modeSel').value, lvl: $('lvl').value, tag: $('inTag').value,
+        race: $('inRace').value, desc: $('inDesc').value, stats: $('inStats').value,
+        serial: $('inSerial').value, copy: $('inCopy').value,
+        v45Kind: $('v45Kind').value,
+        v45Eff: $('v45Eff').value,
+        v45EffVal: +$('v45EffVal').value || 0,
+        v45Target: $('v45Target').value,
+        v45Eff2: $('v45Eff2').value,
+        v45EffVal2: +$('v45EffVal2').value || 0,
+        v45Target2: $('v45Target2').value,
+        v45LinkEff: $('v45LinkEff').value,
+        v45LinkEffVal: +$('v45LinkEffVal').value || 0,
+        v45Arrow: $('v45Arrow').value,
+        photo: currentImgData, thumb: thumb
+      };
+    }
+
+    $('btnSaveDeck').addEventListener('click', () => {
+      const cardData = collectCurrentCardData(false);
+      if (editingId) {
+        const idx = deck.findIndex(x => x.id === editingId);
+        if (idx > -1) deck[idx] = cardData; else deck.unshift(cardData);
+      } else { deck.unshift(cardData); editingId = cardData.id; }
+      if (!saveLocalSafe('biomed_deck_v1', JSON.stringify(deck))) return;
+      syncSystemsDropdowns(); renderDeck(); markSaved('Đã lưu thẻ vào thư mục Offline');
+    });
+
+    $('btnCloneCurrent').addEventListener('click', () => {
+      const copyTitle = ($('inTitle').value || 'THẺ BÀI') + ' (BẢN SAO)';
+      const copyCode = ($('inCode').value || 'UMP') + '-CP';
+      $('inTitle').value = copyTitle;
+      $('inCode').value = copyCode;
+      editingId = null;
+      const cloned = collectCurrentCardData(true);
+      deck.unshift(cloned);
+      editingId = cloned.id;
+      if (!saveLocalSafe('biomed_deck_v1', JSON.stringify(deck))) return;
+      syncSystemsDropdowns(); renderDeck();
+      markSaved('Đã nhân bản thẻ hiện tại sang thẻ mới: ' + copyTitle);
+    });
+
+    window.duplicateCard = id => {
+      const orig = deck.find(x => x.id === id); if (!orig) return;
+      const cloned = {
+        ...orig,
+        id: 'c_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        title: orig.title + ' (BẢN SAO)',
+        code: orig.code + '-CP'
+      };
+      deck.unshift(cloned);
+      if (!saveLocalSafe('biomed_deck_v1', JSON.stringify(deck))) return;
+      syncSystemsDropdowns(); renderDeck();
+      editCard(cloned.id);
+      markSaved('Đã tạo bản sao từ: ' + orig.title);
+    };
+    window.editCard = id => {
+      const c = deck.find(x => x.id === id); if (!c) return;
+      editingId = c.id;
+      $('bgCol').value = c.bgCol; $('bdCol').value = c.bdCol; $('attrCol').value = c.attrCol;
+      $('inTitle').value = c.title; $('inCode').value = c.code; $('inAttr').value = c.attr;
+      $('modeSel').value = c.mode; $('lvl').value = c.lvl; $('inTag').value = c.tag;
+      $('inRace').value = c.race; $('inDesc').value = c.desc; $('inStats').value = c.stats;
+      $('inSerial').value = c.serial; $('inCopy').value = c.copy;
+      $('v45Kind').value = c.v45Kind || 'AUTO';
+      $('v45Eff').value = c.v45Eff || 'NONE';
+      $('v45EffVal').value = c.v45EffVal !== undefined ? c.v45EffVal : 500;
+      $('v45Target').value = c.v45Target || 'ALL';
+      $('v45Eff2').value = c.v45Eff2 || 'NONE';
+      $('v45EffVal2').value = c.v45EffVal2 !== undefined ? c.v45EffVal2 : 0;
+      $('v45Target2').value = c.v45Target2 || 'ALL';
+      $('v45LinkEff').value = c.v45LinkEff || 'NONE';
+      $('v45LinkEffVal').value = c.v45LinkEffVal !== undefined ? c.v45LinkEffVal : 0;
+      $('v45Arrow').value = c.v45Arrow || '';
+      currentImgData = c.photo || null;
+      if (currentImgData) {
+        const i = new Image(); i.onload = () => { loadedPhoto = i; drawCard(); }; i.src = currentImgData;
+      } else { loadedPhoto = null; drawCard(); }
+      markSaved('Đang chỉnh sửa: ' + c.title);
+    };
+
+    window.delCard = id => {
+      if (!confirm('Xóa thẻ bài này khỏi thư mục?')) return;
+      deck = deck.filter(x => x.id !== id);
+      if (editingId === id) editingId = null;
+      saveLocalSafe('biomed_deck_v1', JSON.stringify(deck));
+      syncSystemsDropdowns(); renderDeck(); markSaved('Đã xóa thẻ');
+    };
+
+    window.quickLink = (title, code) => {
+      $('inDesc').value += `\n• ${$('linkTypeSel').value}: [${title} - ${code}].`;
+      drawCard(); markSaved('Đã chèn hiệu ứng liên kết thẻ');
+    };
+
+    $('btnAddLink').addEventListener('click', () => {
+      const target = $('linkCardSel').value; if (!target) return alert('Hãy chọn 1 thẻ trong thư mục!');
+      $('inDesc').value += `\n• ${$('linkTypeSel').value}: ${target}.`;
+      drawCard();
+    });
+
+    $('btnNewCard').addEventListener('click', () => {
+      editingId = null; currentImgData = null; loadedPhoto = null;
+      $('inTitle').value = 'TÊN THẺ BÀI MỚI'; $('inCode').value = 'UMP-' + Math.floor(100 + Math.random() * 900);
+      $('v45Kind').value = 'AUTO'; $('v45Eff').value = 'NONE'; $('v45EffVal').value = 500;
+      $('v45Eff2').value = 'NONE'; $('v45EffVal2').value = 0;
+      $('v45LinkEff').value = 'NONE'; $('v45LinkEffVal').value = 0;
+      $('v45Target').value = 'ALL'; $('v45Target2').value = 'ALL'; $('v45Arrow').value = '';
+      drawCard(); markSaved('Đã tạo khung thẻ mới');
+    });
+    function inferV45Kind(c) {
+      if (c.v45Kind && c.v45Kind !== 'AUTO') return c.v45Kind;
+      const attr = (c.attr || '').toUpperCase();
+      const tag = (c.tag || '').toUpperCase();
+      const race = (c.race || '').toUpperCase();
+      if (c.v45Arrow && c.v45Arrow.trim()) return 'LINK';
+      if (attr.includes('TĂNG CƯỜNG') || tag.includes('TĂNG CƯỜNG') || race.includes('TRANG BỊ')) return 'EQUIP';
+      if (attr.includes('GIẢM NHẸ') || tag.includes('GIẢM NHẸ') || race.includes('BÀI BẪY')) return 'TRAP';
+      if (attr.includes('MÔI TRƯỜNG') || attr.includes('NUÔI CẤY') || attr.includes('CƠ QUAN') || attr.includes('QUẦN THỂ') || tag.includes('MÔI TRƯỜNG')) return 'ENV';
+      if (attr.includes('NHA BÀO')) return 'FLIP';
+      if (attr.includes('KHÁNG SINH') || attr.includes('VACCINE') || attr.includes('BỆNH LÝ') || attr.includes('TRIỆU CHỨNG') || attr.includes('VẬT LÝ') || attr.includes('HÓA HỌC') || attr.includes('SINH HỌC')) return 'SPELL';
+      if (attr.includes('HỘI CHỨNG')) return 'BOSS';
+      return 'MON';
+    }
+
+    function parseV45Stats(statsStr) {
+      const nums = (statsStr || '').match(/\d+/g);
+      return {
+        atk: nums && nums[0] ? parseInt(nums[0], 10) : 1500,
+        def: nums && nums[1] ? parseInt(nums[1], 10) : 1200
+      };
+    }
+
+    function convertV1ToV45Card(c, idx) {
+      const kind = inferV45Kind(c);
+      const isSpellTrap = ['SPELL', 'TRAP', 'ENV', 'EQUIP'].includes(kind);
+      const st = parseV45Stats(c.stats);
+      const numericId = parseInt(String(c.id).replace(/\D/g, ''), 10) || (Date.now() + idx);
+      return {
+        id: numericId,
+        code: (c.code || ('BIO-' + (idx + 1))).toUpperCase(),
+        name: (c.title || 'THẺ SINH HỌC').toUpperCase(),
+        sys: (c.attr || 'BIO').toUpperCase(),
+        kind: kind,
+        lv: isSpellTrap ? 0 : (parseInt(c.lvl, 10) || 4),
+        atk: isSpellTrap ? 0 : st.atk,
+        def: isSpellTrap ? 0 : st.def,
+        eff: c.v45Eff || 'NONE',
+        effVal: parseInt(c.v45EffVal, 10) || 0,
+        targetSys: c.v45Target || 'ALL',
+        eff2: c.v45Eff2 || 'NONE',
+        effVal2: parseInt(c.v45EffVal2, 10) || 0,
+        targetSys2: c.v45Target2 || 'ALL',
+        linkEff: c.v45LinkEff || 'NONE',
+        linkEffVal: parseInt(c.v45LinkEffVal, 10) || 0,
+        linkArrows: c.v45Arrow || '',
+        img: c.photo || '',
+        desc: `${c.race ? c.race + ' ' : ''}${c.desc || ''}`.trim()
+      };
+    }
+
+    function renderThumbOffscreen(c) {
+      const W = 697, H = 1016, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = c.bdCol || '#1e293b'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = c.bgCol || '#c86d3b'; ctx.fillRect(24, 24, W - 48, H - 48);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(42, 42, W - 84, 62);
+      ctx.fillStyle = '#111'; ctx.font = 'bold 31px "Times New Roman", serif';
+      ctx.fillText((c.title || 'TÊN THẺ').toUpperCase(), 56, 83, 440);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(74, 160, 548, 548);
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.94)'; ctx.fillRect(42, 742, W - 84, 212);
+      ctx.fillStyle = '#111'; ctx.font = 'bold 21px "Times New Roman", serif';
+      ctx.fillText(c.race || '', 56, 772, W - 112);
+      ctx.font = '19.5px "Times New Roman", serif';
+      wrapText(ctx, c.desc || '', 56, 800, W - 112, 24, 5);
+      return cv.toDataURL('image/png');
+    }
+    function downloadJson(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = filename; a.click();
+    }
+
+    $('btnExpSync').addEventListener('click', () => {
+      downloadJson({ version: 1, exportedAt: new Date().toISOString(), deck, customTopics, editedDefTopics, hiddenDefTopics, v45Meta },
+        `Biomed_Card_Sync_${new Date().toISOString().slice(0, 10)}.json`);
+      markSaved('Đã xuất file Sync V1 (.json)');
+    });
+
+    $('btnExpV45').addEventListener('click', () => {
+      if (!deck.length) return alert('Thư mục đang trống! Hãy bấm "💾 Lưu Thẻ" ít nhất 1 thẻ trước khi xuất sang V4.5.');
+      const v45Cards = deck.map((c, i) => convertV1ToV45Card(c, i));
+      downloadJson({
+        cards: v45Cards,
+        recs: v45Meta.recs || [],
+        wins: v45Meta.wins || [],
+        rules: v45Meta.rules || { lp: 8000, winLp: 0, ai: 'HARD', startHand: 5, maxDraw: 1, maxSummon: 1, maxFuse: 1, maxHand: 7, allowDiscard: true, turnTime: 0, noLimit: false }
+      }, `kaiba-bio-v4.5-sync_${new Date().toISOString().slice(0, 10)}.json`);
+      markSaved(`Đã xuất ${v45Cards.length} thẻ sang chuẩn V4.5 Sân Đấu`);
+    });
+
+    $('btnExpBySys').addEventListener('click', () => {
+      const sysF = $('filterSysSel').value || 'ALL';
+      const list = sysF === 'ALL' ? deck : deck.filter(c => (c.attr || '').trim().toUpperCase() === sysF);
+      if (!list.length) return alert('Không có thẻ nào thuộc hệ đang chọn để xuất!');
+      const v45Cards = list.map((c, i) => convertV1ToV45Card(c, i));
+      const safeName = sysF.replace(/[^a-zA-Z0-9_\u00C0-\u1EF9]+/g, '_');
+      downloadJson({
+        exportedSystem: sysF,
+        version: 1,
+        deck: list,
+        cards: v45Cards,
+        recs: v45Meta.recs || [],
+        wins: v45Meta.wins || [],
+        rules: v45Meta.rules || { lp: 8000, winLp: 0, ai: 'HARD', startHand: 5, maxDraw: 1, maxSummon: 1, maxFuse: 1, maxHand: 7, allowDiscard: true, turnTime: 0, noLimit: false }
+      }, `Biomed_He_${safeName}_${new Date().toISOString().slice(0, 10)}.json`);
+      markSaved(`Đã xuất ${list.length} thẻ thuộc hệ [${sysF}]`);
+    });
+
+    $('btnExpStudio').addEventListener('click', () => {
+      const studioBackup = {
+        type: 'BIOMED_CARD_STUDIO_FULL_BACKUP',
+        version: 4.5,
+        exportedAt: new Date().toISOString(),
+        deck, customTopics, editedDefTopics, hiddenDefTopics, v45Meta,
+        currentDraft: collectCurrentCardData(false)
+      };
+      downloadJson(studioBackup, `Biomed_PhongTaoBai_Full_${new Date().toISOString().slice(0, 10)}.json`);
+      markSaved(`Đã xuất toàn bộ dữ liệu Phòng Tạo Bài (${deck.length} thẻ & chủ đề)`);
+    });
+    $('inSyncFile').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          let importedCount = 0;
+
+          if (data.customTopics) {
+            customTopics = { ...customTopics, ...data.customTopics };
+            saveLocalSafe('biomed_topics_v1', JSON.stringify(customTopics));
+          }
+          if (data.editedDefTopics) {
+            editedDefTopics = { ...editedDefTopics, ...data.editedDefTopics };
+            saveLocalSafe('biomed_edited_def_v1', JSON.stringify(editedDefTopics));
+          }
+          if (Array.isArray(data.hiddenDefTopics)) {
+            hiddenDefTopics = Array.from(new Set([...hiddenDefTopics, ...data.hiddenDefTopics]));
+            saveLocalSafe('biomed_hidden_def_v1', JSON.stringify(hiddenDefTopics));
+          }
+
+          if (Array.isArray(data.deck)) {
+            const map = new Map(deck.map(c => [c.id, c]));
+            data.deck.forEach(c => { map.set(c.id, c); importedCount++; });
+            deck = Array.from(map.values());
+            saveLocalSafe('biomed_deck_v1', JSON.stringify(deck));
+          } else if (Array.isArray(data.cards)) {
+            const sysPalette = {
+              'VI KHUẨN': { bg: '#c86d3b', bd: '#1e293b', ac: '#b45309' },
+              'VIRUS': { bg: '#7e57c2', bd: '#1e293b', ac: '#6d28d9' },
+              'KÝ SINH TRÙNG': { bg: '#a16207', bd: '#1e293b', ac: '#854d0e' },
+              'VACCINE': { bg: '#d4af37', bd: '#785a12', ac: '#ca8a04' },
+              'KHÁNG SINH': { bg: '#1d9a8c', bd: '#0f4c45', ac: '#0d9488' },
+              'MIỄN DỊCH': { bg: '#0284c7', bd: '#0c4a6e', ac: '#0369a1' },
+              'BỆNH LÝ': { bg: '#b91c1c', bd: '#450a0a', ac: '#991b1b' }
+            };
+            const map = new Map(deck.map(c => [c.code + '_' + c.title, c]));
+            data.cards.forEach((vc, idx) => {
+              const pal = sysPalette[(vc.sys || '').toUpperCase()] || { bg: '#0891b2', bd: '#164e63', ac: '#0e7490' };
+              const isMonster = ['MON', 'FLIP', 'LINK', 'BOSS'].includes(vc.kind);
+              const converted = {
+                id: 'c_v45_' + (vc.id || (Date.now() + idx)),
+                bgCol: pal.bg, bdCol: pal.bd, attrCol: pal.ac,
+                title: vc.name || 'THẺ V4.5',
+                code: vc.code || ('V45-' + (idx + 1)),
+                attr: vc.sys || 'SINH HỌC',
+                mode: isMonster ? 'stars' : 'tag',
+                lvl: vc.lv || 4,
+                tag: `[${vc.kind || 'THẺ V4.5'}]`,
+                race: `[${vc.kind || 'MON'} • ${vc.sys || 'BIO'}]`,
+                desc: vc.desc || '',
+                stats: isMonster ? `ĐỘC LỰC/${vc.atk || 0}   ĐỀ KHÁNG/${vc.def || 0}` : `LOẠI THẺ/${vc.kind}   HIỆU ỨNG/${vc.effVal || 0}`,
+                serial: '84920174 1st Edition',
+                copy: '©2026 BIOMED-DECK',
+                v45Kind: vc.kind || 'MON',
+                v45Eff: vc.eff || 'NONE',
+                v45EffVal: vc.effVal || 0,
+                v45Target: vc.targetSys || 'ALL',
+                v45Eff2: vc.eff2 || 'NONE',
+                v45EffVal2: vc.effVal2 || 0,
+                v45Target2: vc.targetSys2 || 'ALL',
+                v45LinkEff: vc.linkEff || 'NONE',
+                v45LinkEffVal: vc.linkEffVal || 0,
+                v45Arrow: vc.linkArrows || '',
+                photo: vc.img || '',
+                thumb: ''
+              };
+              converted.thumb = renderThumbOffscreen(converted);
+              map.set(converted.code + '_' + converted.title, converted);
+              importedCount++;
+            });
+            deck = Array.from(map.values());
+            saveLocalSafe('biomed_deck_v1', JSON.stringify(deck));
+          }
+
+          if (data.v45Meta) {
+            v45Meta = data.v45Meta;
+            saveLocalSafe('biomed_v45_meta_v1', JSON.stringify(v45Meta));
+          } else {
+            if (data.recs) v45Meta.recs = data.recs;
+            if (data.wins) v45Meta.wins = data.wins;
+            if (data.rules) v45Meta.rules = data.rules;
+            saveLocalSafe('biomed_v45_meta_v1', JSON.stringify(v45Meta));
+          }
+
+          rebuildMenu(); renderDeck();
+          markSaved(`Đã nhập JSON thành công (${importedCount} thẻ, tổng ${deck.length} thẻ)`);
+        } catch (err) { alert('File JSON không hợp lệ!'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    });
+    $('topicSel').addEventListener('change', () => {
+      const v = $('topicSel').value;
+      const isDef = v.startsWith('def_');
+      const key = v.slice(4);
+      const p = isDef ? getActiveDefaultTopics()[key] : customTopics[key];
+      if (!p) return;
+      $('newTopicName').value = p.name.replace(/^[^\w\u00C0-\u1EF9]+\s*/, '');
+      $('newTopicTag').value = p.a;
+      $('bgCol').value = p.bg; $('bdCol').value = p.bd; $('attrCol').value = p.ac;
+      $('inAttr').value = p.a; $('modeSel').value = p.m;
+      if (p.tag) $('inTag').value = p.tag; if (p.t) $('inTitle').value = p.t;
+      if (p.r) $('inRace').value = p.r; if (p.d) $('inDesc').value = p.d;
+      if (p.s !== undefined) $('inStats').value = p.s;
+      if (p.vKind) $('v45Kind').value = p.vKind;
+      if (p.vEff) $('v45Eff').value = p.vEff;
+      if (p.vVal !== undefined) $('v45EffVal').value = p.vVal;
+      if (p.vTarget) $('v45Target').value = p.vTarget;
+      if (p.vEff2) $('v45Eff2').value = p.vEff2;
+      if (p.vVal2 !== undefined) $('v45EffVal2').value = p.vVal2;
+      if (p.vTarget2) $('v45Target2').value = p.vTarget2;
+      if (p.vLinkEff) $('v45LinkEff').value = p.vLinkEff;
+      if (p.vLinkVal !== undefined) $('v45LinkEffVal').value = p.vLinkVal;
+      if (p.vArrow !== undefined) $('v45Arrow').value = p.vArrow;
+      drawCard();
+    });
+
+    function buildTopicPayload(name, tag, baseObj = {}) {
+      return {
+        ...baseObj,
+        name, bg: $('bgCol').value, bd: $('bdCol').value, ac: $('attrCol').value,
+        m: $('modeSel').value, a: tag, tag: `[${tag}]`,
+        t: $('inTitle').value, r: $('inRace').value, d: $('inDesc').value, s: $('inStats').value,
+        vKind: $('v45Kind').value, vArrow: $('v45Arrow').value,
+        vEff: $('v45Eff').value, vVal: +$('v45EffVal').value || 0, vTarget: $('v45Target').value,
+        vEff2: $('v45Eff2').value, vVal2: +$('v45EffVal2').value || 0, vTarget2: $('v45Target2').value,
+        vLinkEff: $('v45LinkEff').value, vLinkVal: +$('v45LinkEffVal').value || 0
+      };
+    }
+
+    $('btnSaveTopic').addEventListener('click', () => {
+      const name = $('newTopicName').value.trim(); if (!name) return alert('Nhập tên chủ đề mới!');
+      const tag = ($('newTopicTag').value.trim() || name).toUpperCase(), id = 't_' + Date.now();
+      customTopics[id] = buildTopicPayload(name, tag);
+      saveLocalSafe('biomed_topics_v1', JSON.stringify(customTopics));
+      $('inAttr').value = tag; rebuildMenu(); $('topicSel').value = 'cus_' + id;
+      drawCard(); markSaved(`Đã thêm chủ đề "${name}" & đồng bộ hệ [${tag}] vào mục tiêu 1 & 2`);
+    });
+
+    $('btnEditTopic').addEventListener('click', () => {
+      const v = $('topicSel').value; if (!v) return;
+      const isDef = v.startsWith('def_');
+      const key = v.slice(4);
+      const curObj = isDef ? getActiveDefaultTopics()[key] : customTopics[key];
+      if (!curObj) return;
+
+      const rawName = $('newTopicName').value.trim();
+      const updatedName = rawName ? rawName : curObj.name;
+      const updatedTag = ($('newTopicTag').value.trim() || $('inAttr').value.trim() || curObj.a).toUpperCase();
+      const updatedData = buildTopicPayload(updatedName, updatedTag, curObj);
+
+      if (isDef) {
+        editedDefTopics[key] = updatedData;
+        saveLocalSafe('biomed_edited_def_v1', JSON.stringify(editedDefTopics));
+      } else {
+        customTopics[key] = updatedData;
+        saveLocalSafe('biomed_topics_v1', JSON.stringify(customTopics));
+      }
+
+      $('inAttr').value = updatedTag;
+      rebuildMenu();
+      $('topicSel').value = v;
+      drawCard();
+      markSaved(`Đã cập nhật chủ đề "${updatedName}" & đồng bộ hệ [${updatedTag}] vào mục tiêu 1 & 2`);
+    });
+
+    $('btnDelTopic').addEventListener('click', () => {
+      const v = $('topicSel').value; if (!v) return;
+      const isDef = v.startsWith('def_');
+      const key = v.slice(4);
+      const curObj = isDef ? getActiveDefaultTopics()[key] : customTopics[key];
+      if (!curObj) return;
+
+      if (!confirm(`Bạn có chắc muốn xóa chủ đề "${curObj.name}"?`)) return;
+
+      if (isDef) {
+        hiddenDefTopics.push(key);
+        saveLocalSafe('biomed_hidden_def_v1', JSON.stringify(hiddenDefTopics));
+      } else {
+        delete customTopics[key];
+        saveLocalSafe('biomed_topics_v1', JSON.stringify(customTopics));
+      }
+
+      $('newTopicName').value = ''; $('newTopicTag').value = '';
+      rebuildMenu();
+      $('topicSel').dispatchEvent(new Event('change'));
+      markSaved(`Đã xóa chủ đề "${curObj.name}" & cập nhật danh sách hệ mục tiêu`);
+    });
+
+    $('btnRestoreDef').addEventListener('click', () => {
+      if (!confirm('Khôi phục toàn bộ chủ đề mặc định (UMP • PNT • BYT) về ban đầu?')) return;
+      hiddenDefTopics = [];
+      editedDefTopics = {};
+      localStorage.removeItem('biomed_hidden_def_v1');
+      localStorage.removeItem('biomed_edited_def_v1');
+      rebuildMenu();
+      $('topicSel').dispatchEvent(new Event('change'));
+      markSaved('Đã khôi phục toàn bộ chủ đề mặc định');
+    });
+
+    ['bgCol','bdCol','attrCol','inTitle','inCode','inAttr','modeSel','lvl','inTag','inRace','inDesc','inStats','inSerial','inCopy']
+      .forEach(id => { $(id).addEventListener('input', drawCard); $(id).addEventListener('change', drawCard); });
+
+    $('fileIn').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        currentImgData = ev.target.result;
+        const i = new Image(); i.onload = () => { loadedPhoto = i; drawCard(); }; i.src = currentImgData;
+      };
+      r.readAsDataURL(f);
+    });
+
+    $('searchDeck').addEventListener('input', renderDeck);
+    $('filterSysSel').addEventListener('change', renderDeck);
+    $('btnPrt').addEventListener('click', () => window.print());
+
+    rebuildMenu(); renderDeck(); drawCard(); updateStorageMeter();
+  </script>
+</body>
+</html>
